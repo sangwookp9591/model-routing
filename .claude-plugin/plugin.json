@@ -1,7 +1,7 @@
 {
   "name": "model-routing",
-  "version": "2.1.0",
-  "description": "Model-routing rules for coding agents. Splits work into steps and gives each step a model and effort (GPT-6 Luna, Terra 6.1, Sol 6.2, Astra 6.2, Claude Haiku 5.5, Sonnet 5.5, Opus 5.5) based on whether its output can be checked, with evidence from independent benchmarks. Excludes Fable and Gemini.",
+  "version": "3.0.0",
+  "description": "Smart model routing for coding agents. Splits work into steps and picks the cheapest model and effort that can do each one, across Claude (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2 with approval), OpenAI (GPT-6.3 Astra, Sol 6.2, Terra 6.1, Luna 6) and Gemini (4 Neon, 4 Carbon, Helium). Ranks evidence by real user ratings, cost per task, then independent benchmarks.",
   "author": {
     "name": "sangwookp9591"
   },
