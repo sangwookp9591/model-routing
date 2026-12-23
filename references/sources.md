@@ -16,6 +16,7 @@
 - [GPT-6.3 Astra 모델 문서](https://developers.openai.com/api/docs/models/gpt-6.3-astra.md), [시스템 카드](https://deploymentsafety.openai.com/gpt-6-3-astra), [Codex 한도와 크레딧](https://learn.chatgpt.com/docs/pricing)
 - [Gemini thinking](https://ai.google.dev/gemini-api/docs/thinking), [Antigravity 모델](https://antigravity.google/docs/models), [Antigravity 플랜](https://antigravity.google/docs/plans)
 - [GPT-6.1 Terra 시스템 카드 부록](https://deploymentsafety.openai.com/gpt-6-1-terra/addendum-to-gpt-6-astra-system-card-gpt-6.1-terra), [GPT-6.2 시스템 카드](https://deploymentsafety.openai.com/gpt-6-2-astra-sol) (2026-11-18 확인)
+- [Opus 5.6 프롬프트 가이드](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), [Opus 5.6 활용 글](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) (2026-12-23 확인)
 - [Haiku 5.5 프롬프트 가이드](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5) (2026-10-28 확인)
 
 ## 독립 측정 [독립]

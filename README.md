@@ -415,6 +415,7 @@ model-routing/
 │   ├── harnesses.md             # 하네스 감지, 하네스별 모델·배치 수준, 승인 상태
 │   ├── plans.md                 # 과금 방식, 모델별 소진 속도, 예산 상태와 조정
 │   ├── placement.md             # 등급표·배치표, 오픈 모델 대안, 단계 분해 예시
+│   ├── opus-5-6.md              # Opus 5.6의 성향, 작업 나누는 기준, 브리프 틀
 │   ├── models.md                # effort별 점수·비용·시간, 단가, 안전장치
 │   ├── user-voice.md            # 실사용 순위와 사용자 후기
 │   └── sources.md               # 출처와 확인일

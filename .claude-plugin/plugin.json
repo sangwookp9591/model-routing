@@ -1,6 +1,6 @@
 {
   "name": "model-routing",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Smart model routing for coding agents. Splits work into steps and picks the cheapest model and effort that can do each one, across Claude (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2 with approval), OpenAI (GPT-6.3 Astra, Sol 6.2, Terra 6.1, Luna 6) and Gemini (4 Neon, 4 Carbon, Helium). Ranks evidence by real user ratings, cost per task, then independent benchmarks.",
   "author": {
     "name": "sangwookp9591"
