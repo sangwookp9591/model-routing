@@ -1,23 +1,17 @@
 # 하네스 감지와 하네스별 배치 방법
 
-2026-10-29 기준(Claude Code·Codex·Antigravity는 2026-12-22 확인). 나머지 하네스의 모델 목록은 그 뒤 바뀌었을 수 있으니 실제 목록을 확인한다. 출처 표시: [문서]는 공식 문서, [관찰]은 실제 실행에서 확인한 값, [3자]는 다른 감지 라이브러리가 쓰는 신호다. 하네스 버전이 바뀌면 신호도 바뀔 수 있다.
+표에 없는 하네스도 쓸 수 있다. 이름 대신 `environments.md` §1의 네 가지 질문으로 할 수 있는 것을 확인한다.
+
+2026-10-29 기준(Claude Code·Codex·Antigravity의 모델은 2026-12-22, 실행 인자와 사용량은 2027-01-01 확인). 나머지 하네스의 모델 목록은 그 뒤 바뀌었을 수 있으니 실제 목록을 확인한다. 출처 표시: [문서]는 공식 문서, [관찰]은 실제 실행에서 확인한 값, [3자]는 다른 감지 라이브러리가 쓰는 신호다. 하네스 버전이 바뀌면 신호도 바뀔 수 있다.
 
 ## 1. 감지 순서
 
-1. **프로필 블록:** 사용자 지침 파일(`CLAUDE.md`, `AGENTS.md`, `GEMINI.md` 등)에 `model-routing 프로필` 블록이 있으면 그것을 출발점으로 삼는다.
+1. **설정과 지침:** 구독과 허용 범위는 `scripts/routing.py status`로 본다(`setup.md`). 사용자 지침 파일에 예전 `model-routing 프로필` 블록이 있으면 처음 설정의 초안으로 쓰고, 설정이 저장된 뒤에는 설정을 따른다.
 2. **도구 이름:** 지금 쓸 수 있는 하위 에이전트·셸 도구의 이름을 아래 2절 표와 대조한다. 가장 믿을 만한 신호다.
 3. **셸 변수:** 셸에서 하네스 변수를 확인한다(3절). 하네스를 중첩 실행하면 안쪽 셸에 바깥 하네스 변수가 그대로 남는다 [관찰]. 2와 어긋나면 2를 따른다.
 4. **질문:** 그래도 모호하면 사용자에게 한 번 묻는다.
 
-처음 확인한 값은 프로필 블록으로 저장하자고 제안할 수 있다. 사용자가 승인한 뒤에만 지침 파일에 쓴다. 저장된 값이 실제 도구·모델과 다르면 실제 쪽을 따르고 차이를 알린다.
-
-```markdown
-## model-routing 프로필
-- 하네스: Claude Code
-- 과금: Claude Max 5x 구독, ChatGPT Plus(Codex) 구독
-- 승인: 기본 모드(사람 승인)
-- 예산 확인: 세션 시작 시 /usage
-```
+하네스는 세션마다 다를 수 있어 저장하지 않는다.
 
 판정에 쓰지 않는 신호:
 
@@ -63,15 +57,15 @@
 
 | 하네스 | 쓸 수 있는 배치 대상 모델 | 단계별 배치 수준 | 사용량 확인 |
 | --- | --- | --- | --- |
-| Claude Code | Claude 계열(Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2) | 모델·effort: 에이전트 정의의 `model:`, `Agent` 호출의 `model`. `effort` 인자는 사용자나 스킬이 effort를 명시했을 때 쓴다 | `/usage`, 상태 표시줄 |
-| Codex CLI | OpenAI 계열. Astra 6.3, Sol 6.2, Terra 6.1, Luna 6 (CLI 0.179.0에서 확인 [관찰]). `model_providers`로 다른 공급자 추가 가능 | 모델·effort: 에이전트 TOML의 `model`, `model_reasoning_effort` | `/status` |
+| Claude Code | Claude 계열(Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2) | 모델·effort: 에이전트 정의의 `model:`, `Agent` 호출의 `model`. `effort` 인자는 사용자나 스킬이 effort를 명시했을 때 쓴다 | `/usage`, `claude -p "/usage"` |
+| Codex CLI | OpenAI 계열. Astra 6.3, Sol 6.2, Terra 6.1, Luna 6 (CLI 0.179.0에서 확인 [관찰]). `model_providers`로 다른 공급자 추가 가능 | 모델·effort: 에이전트 TOML의 `model`, `model_reasoning_effort`, 헤드리스는 `-m`·`--effort` | `/status`, `app-server` |
 | OpenCode | 공급자 설정에 따라 OpenAI·Claude·오픈 모델. Zen에 Sol 6.2·Astra 6.2가 있다 | 모델·effort: 에이전트의 `model`(`provider/model`), `reasoningEffort` | 확인 못 함 |
 | Kilo Code | 게이트웨이·BYOK로 여러 계열 | 모델·effort: `model`, 공급자 옵션 `reasoningEffort` | `kilo stats` (비용 통계) |
 | Cursor | Claude 계열, Kimi·GLM·DeepSeek. GPT는 5.6 세대만 확인 | 모델·effort: `model: <id>[effort=high]` | 에디터 설정 화면 |
 | Factory Droid | OpenAI 계열(Sol 6.2·Astra 6.2, Sol 6.1, Terra 6.1, Luna 포함). Claude 계열은 확인 못 함 (BYOK는 `custom:`) | 모델·effort: `model`, `reasoningEffort` | `/limits` |
 | GitHub Copilot | OpenAI 계열(GPT-6·6.1·6.2, Sol 6.2·Astra 6.2 포함)과 Claude 계열 모두, Kimi K3 | 모델만: 에이전트 프로필 `model`. effort는 세션 전역 `effortLevel` | `/usage`, 푸터 |
 | Devin Desktop·Devin CLI | GPT-6 Astra, Sol 6.1, 오픈 모델. Sol 6.2·Astra 6.2와 Claude 5.5는 확인 못 함 | 모델만: 프로필 `model` | 사용량 미터 화면 |
-| Antigravity | Neon, Carbon, Helium, Hydrogen, Opus 5.5, Sonnet 5.5 (`agy models`로 확인 [관찰]). Claude 5.6은 목록에 없다 | 세션 단위로 모델·effort 지정: `agy --model gemini-4-neon-high`처럼 ID 끝에 effort가 붙는다. 단계마다 다르게 하려면 세션을 따로 띄운다 | 설정 화면 |
+| Antigravity | Neon, Carbon, Helium, Hydrogen, Opus 5.5, Sonnet 5.5 (`agy models`로 확인 [관찰]). Claude 5.6은 목록에 없다 | 세션 단위로 모델·effort 지정: `agy --model gemini-4-neon-high`처럼 ID 끝에 붙이거나 `--effort`로 준다. 단계마다 다르게 하려면 세션을 따로 띄운다 | `agy usage --json` |
 | Amp | GPT-6 Astra, Sol 6.1 (모드별). Sol 6.2·Astra 6.2는 모델 목록에 없음. 외부 에이전트로 Claude Code | 지정 불가: 하위 에이전트는 스레드 모델 상속 | `amp usage` |
 | Cline | 공급자 설정에 따라 OpenAI·Claude·DeepSeek·Qwen·GLM | 지정 불가: 하위 에이전트 모델 키 없음 | 확인 못 함 |
 | Aider | litellm 공급자 | 하위 에이전트 없음: 메인·`--editor-model`·`--weak-model` 세 자리 | 확인 못 함 |
