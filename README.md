@@ -7,7 +7,7 @@
 **구독·크레딧 한도 안에서, 작업 단계마다 맞는 모델을.**
 
 Claude · OpenAI · Gemini를 실제 사용자 평가, 작업당 비용, 독립 벤치마크 순으로 비교해<br>
-단계마다 그 일을 해낼 수 있는 가장 싼 모델과 effort를 고르는 에이전트 스킬
+구독의 남은 사용량과 갱신일에 맞춰 단계마다 모델, effort, 세션 환경을 고르는 에이전트 스킬
 
 [![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsangwookp9591%2Fmodel-routing%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=4f46e5)](.claude-plugin/plugin.json)
 [![license](https://img.shields.io/github/license/sangwookp9591/model-routing?color=22c55e)](LICENSE)
@@ -35,14 +35,14 @@ npx skills add sangwookp9591/model-routing -g -a claude-code codex -y
 ```
 
 ```text
-Codex CLI · ChatGPT Plus · 예산 보통 (5시간 64%, /status) · 승인 가능
+Claude Max 5x 보통 (주간 37%, 01-06 16:00 갱신) · Codex 여유 (주간 11%, 01-08 갱신) · 승인 가능
 
-| 작업 단계              | 모델 / effort       | 선택 근거 (근거 강도)                    | 결과 확인 방법     |
-| ---------------------- | ------------------- | ---------------------------------------- | ------------------ |
-| 호출부 탐색·의존성 정리 | Luna 6 / low        | T0 기계 (중간)                           | 호출부 목록        |
-| DTO·Mapper 분리        | Sol 6.2 / low       | T1 코딩, 예산 보통이라 medium → low (중간) | 타입 검사·단위 테스트 |
-| 재시도·멱등성 재설계    | Astra 6.3 / medium  | T2 코딩, 예산 보통에서도 유지 (중간)     | 동시성 테스트      |
-| 독립 리뷰              | Sol 6.2 / medium    | T1 판단, 별도 컨텍스트 (낮음)            | 지적 사항 처리     |
+| 작업 단계               | 등급    | 모델 / effort       | 구독 · 환경            | 근거 (강도)                | 결과 확인 방법        |
+| ----------------------- | ------- | ------------------- | ---------------------- | -------------------------- | --------------------- |
+| 호출부 탐색·의존성 정리 | T0 기계 | Haiku 5.5 / low     | Claude · 하위 에이전트 | 지금 하네스의 T0 (중간)    | 호출부 목록           |
+| DTO·Mapper 분리         | T1 코딩 | Sonnet 5.6 / low    | Claude · 하위 에이전트 | 지금 하네스의 T1 (중간)    | 타입 검사·단위 테스트 |
+| 재시도·멱등성 재설계    | T2 코딩 | Astra 6.3 / medium  | Codex · worktree       | 1순위이고 Codex 여유 (중간) | 동시성 테스트         |
+| 독립 리뷰               | T1 판단 | Sonnet 5.6 / medium | Claude · 읽기 전용     | 구현과 다른 계열 (낮음)    | 지적 사항 처리        |
 ```
 
 > [!TIP]
@@ -78,9 +78,10 @@ flowchart TD
     M --> B{예산 상태}
     B -->|여유| R1[1순위 그대로]
     B -->|보통| R2["속도 옵션 끄기<br/>T0·T1 effort 한 단계↓"]
-    B -->|부족| R3["T2 이상 effort 한 단계↓<br/>다른 과금 제안"]
+    B -->|부족| R3["여유 있는 구독으로 넘기기<br/>없으면 effort 한 단계↓"]
     B -->|소진| R4([멈추고 선택지 보고])
-    R1 & R2 & R3 --> V([테스트 · 대조로 검증])
+    R1 & R2 & R3 --> W["세션 환경<br/>현재 세션 · 하위 에이전트 · 다른 CLI · worktree"]
+    W --> V([테스트 · 대조로 검증])
     V -->|품질 부족| U["effort 대신<br/>다음 모델의 낮은 effort"]
     U --> V
 ```
@@ -94,21 +95,21 @@ flowchart TD
 
 | 항목 | 정하는 방법 |
 | --- | --- |
-| 하네스 | 프로필 블록 → 지금 쓸 수 있는 도구 이름 → 셸 변수 → 질문. 하네스를 중첩 실행하면 바깥 변수가 남으므로 도구 이름을 우선한다 |
+| 하네스 | 지금 쓸 수 있는 도구 이름 → 셸 변수 → 질문. 하네스를 중첩 실행하면 바깥 변수가 남으므로 도구 이름을 우선한다 |
 | 모델·배치 수준 | 쓸 수 있는 모델 계열과 실제 모델 ID, 단계마다 모델·effort를 줄 수 있는지 |
 | 승인 상태 | 사람이 승인할 수 있는가. 헤드리스·무승인 설정·확인 불가면 '승인 불가' |
 | 과금·플랜 | 구독(Claude Max, ChatGPT Plus 등), 크레딧(Copilot, Cursor, OpenCode Go 등), API 종량제 |
-| 예산 상태 | 하네스가 보여 주는 남은 사용량(`/usage`, `/status` 등)으로 판정. 읽을 수 없으면 한 번 묻는다 |
+| 예산 상태 | `scripts/usage.py`가 Claude Code·Codex·Antigravity의 사용률과 갱신 시각을 읽어 판정한다(Python 3.9 이상, 모델 호출 없음). 읽을 수 없는 구독은 한 번 묻는다 |
 
-매번 묻지 않도록 `CLAUDE.md`나 `AGENTS.md`에 프로필 블록을 둘 수 있다. 스킬은 처음 확인한 값을 저장하자고 제안하고, 승인한 뒤에만 쓴다.
+### 처음 설정
 
-```markdown
-## model-routing 프로필
-- 하네스: Claude Code
-- 과금: Claude Max 5x 구독, ChatGPT Plus(Codex) 구독
-- 승인: 기본 모드(사람 승인)
-- 예산 확인: 세션 시작 시 /usage
-```
+처음 쓸 때 한 번, 감지한 구독을 보여 주고 아래를 승인받아 `~/.model-routing/config.json`에 저장한다. 모든 하네스와 프로젝트가 함께 쓴다.
+
+- 쓸 구독과 플랜. Claude Code, Codex, Antigravity는 자동으로 읽고 나머지는 직접 적는다
+- 구독별로 코드를 보내도 되는지
+- 다른 CLI의 헤드리스 실행, worktree 만들기, 배치 로그 남기기
+
+배포·삭제 같은 권한 작업, 추가 요금, Fable은 설정과 관계없이 매번 승인받는다. 절차는 [`references/setup.md`](references/setup.md)에 있다.
 
 ### 2. 등급과 배치
 
@@ -147,13 +148,13 @@ flowchart TD
 
 | 예산 상태 | 판정 기준 | 조정 |
 | --- | --- | --- |
-| 🟢 여유 | 사용률 50% 미만, 소진 속도 1.0 이하 | 배치표 1순위 |
-| 🟡 보통 | 사용률 50~80%, 또는 소진 속도 1.0 초과 | Fast 같은 속도 옵션 끄기, 반복 검토와 하위 에이전트 수 줄이기, 확인 가능한 T0·T1 effort 한 단계↓. T2 이상은 유지 |
-| 🔴 부족 | 사용률 80% 이상, 또는 사용률 30% 이상이면서 소진 속도 1.5 초과 | T2 이상은 모델을 바꾸기 전에 effort 한 단계↓, 구매한 크레딧이면 Astra 대신 Sol `high`, 여유 있는 다른 과금이나 오픈 모델로 넘기자고 제안, 급하지 않은 판단 단계는 미루기 |
+| 🟢 여유 | 이 속도면 갱신 전에 한도가 남는다 | 배치표 1순위 |
+| 🟡 보통 | 사용률 80% 이상, 또는 20% 이상이면서 소진 속도 1.0 초과 | Fast 같은 속도 옵션 끄기, 반복 검토와 하위 에이전트 수 줄이기, 확인 가능한 T0·T1 effort 한 단계↓. T2 이상은 유지 |
+| 🔴 부족 | 사용률 95% 이상, 80% 이상이면서 소진 속도 1.0 초과, 또는 30% 이상이면서 1.5 초과 | 여유 있는 다른 구독의 같은 등급으로 넘기기. 없으면 T2 이상 effort 한 단계↓, 구매한 크레딧이면 Astra 대신 Sol `high`, 급하지 않은 판단 단계는 미루기 |
 | ⛔ 소진 | 한도 도달 | 멈추고 보고: 리셋 대기, 다른 과금으로 넘기기, 추가 사용 켜기. 추가 비용은 승인 없이 쓰지 않는다 |
 | ❔ 알 수 없음 | 읽을 수 없고 사용자도 모름 | 1순위로 시작하고, 한도 경고나 "limit" 오류가 나오면 즉시 다시 정한다 |
 
-5시간·주간(크레딧은 월간) 창 중 나쁜 쪽을 기준으로 하고, 회복이 느린 주간·월간 창을 더 무겁게 본다. 기준값은 벤더가 정한 것이 아니라 이 스킬의 설계 판단이다. 과금별 세부 규칙은 [`references/plans.md`](references/plans.md)에 있다.
+소진 속도는 사용률을 창에서 지난 시간의 비율로 나눈 값이다. 창 중 가장 나쁜 쪽을 기준으로 한다. 곧 갱신되면 모델을 낮추지 않고 기다리고, 주간 한도가 하루 안에 갱신되는데 많이 남았으면 그 구독을 먼저 쓴다. 기준값은 벤더가 정한 것이 아니라 이 스킬의 설계 판단이다. 과금별 세부 규칙은 [`references/plans.md`](references/plans.md)에 있다.
 
 ### 4. 승격은 effort가 아니라 다음 모델로
 
@@ -181,7 +182,7 @@ Gemini  Helium low ──▶ Helium medium ──▶ Neon high ──▶ Neon xh
 | Factory Droid | `droid` | OpenAI 계열 (Sol 6.2·Astra 6.2 포함), BYOK | 🟢 모델·effort | `/limits` |
 | GitHub Copilot | `github-copilot` | OpenAI·Claude 계열, Kimi K3 | 🟡 모델만 | `/usage`, 푸터 |
 | Devin Desktop·CLI (구 Windsurf) | `windsurf`, `devin` | GPT-6 Astra, Sol 6.1, 오픈 모델 (6.2는 확인 못 함) | 🟡 모델만 | 사용량 미터 |
-| Antigravity | `antigravity` | Neon·Carbon·Helium, Opus·Sonnet 5.5 (5.6은 없음) | 🟡 세션 단위 모델·effort (`agy --model`) | 설정 화면 |
+| Antigravity | `antigravity` | Neon·Carbon·Helium, Opus·Sonnet 5.5 (5.6은 없음) | 🟡 세션 단위 모델·effort (`agy --model`) | `agy usage` |
 | Amp | `amp` | GPT-6 Astra, Sol 6.1 (6.2는 목록에 없음) | 🟠 지정 불가 (모드 전환으로 근사) | `amp usage` |
 | Cline | `cline` | 공급자 설정에 따라 OpenAI·Claude·DeepSeek·Qwen·GLM | 🟠 지정 불가 | — |
 | Aider | — | litellm 공급자 | ⚪ 세 자리(메인·editor·weak) | — |
@@ -322,7 +323,7 @@ ln -s ~/skills/model-routing ~/.agents/skills/model-routing   # Codex, Cursor, C
 이번 주 Claude 한도가 80% 넘게 찼어. 남은 작업을 정리하고 한도 안에서 끝낼 수 있게 배치해줘.
 ```
 
-예산을 '부족'으로 보고 T2 이상 단계의 effort를 한 단계 낮춘다(Opus `medium` → `low`). ChatGPT 구독처럼 여유 있는 다른 과금이 프로필에 있으면 T0·T1 단계를 그쪽으로 넘기자고 제안하고 인계 비용을 함께 적는다. 급하지 않은 추가 리뷰는 미루자고 제안한다.
+사용률과 갱신일을 읽어 상태를 정한다. 며칠 더 버텨야 하면 '부족'이고, 내일 갱신되면 급하지 않은 작업은 그 뒤로 미룬다. ChatGPT 구독처럼 여유 있는 다른 구독이 있으면 같은 등급의 그 계열로 넘기고, 없으면 T2 이상의 effort를 한 단계 낮춘다(Opus `medium` → `low`). 급하지 않은 추가 리뷰는 미루자고 제안한다.
 
 ### 예시 2. 실행 전에 배치표만 받기
 
@@ -334,7 +335,7 @@ ln -s ~/skills/model-routing ~/.agents/skills/model-routing   # Codex, Cursor, C
 표 위에 환경 프로필 한 줄이 붙고, 단계마다 등급·근거 강도·결과 확인 방법이 나온다([빠른 시작](#빠른-시작)의 출력 예). Claude Code에서는 같은 단계가 Haiku `low` → Sonnet `low` → Opus `medium` → Sonnet `medium`으로 배치된다.
 
 <details>
-<summary><b>예시 3~6 더 보기</b> · 실패한 작업 넘기기, 화면·문서 작업, 모델 제한, 프로필 저장</summary>
+<summary><b>예시 3~6 더 보기</b> · 실패한 작업 넘기기, 화면·문서 작업, 모델 제한, 설정과 돌아보기</summary>
 
 ### 예시 3. 실패한 작업을 어디로 넘길지 판단
 
@@ -363,14 +364,17 @@ QA 스크린샷 40장에서 오류 화면을 분류하고 주간 보고서 초�
 
 사용자가 지정한 모델 범위·예산을 스킬 기본값보다 우선한다. 요청한 모델을 쓸 수 없으면 몰래 대체하지 않고 이유를 알린다.
 
-### 예시 6. 프로필 저장
+### 예시 6. 처음 설정과 돌아보기
 
 ```text
 /model-routing
-내 환경을 확인해서 프로필로 저장해줘. Codex는 Plus, Claude는 Max 5x야.
+라우팅 설정해줘.
+
+/model-routing
+지난 2주 동안 모델 배치가 적절했는지 보고, 고칠 게 있으면 제안해줘.
 ```
 
-하네스·승인 상태를 감지하고 과금 정보를 합쳐 프로필 블록을 보여 준다. 승인하면 `CLAUDE.md`나 `AGENTS.md`에 저장하고, 다음 세션부터는 묻지 않는다.
+첫 요청은 구독을 감지해 보여 주고 허용 범위를 물은 뒤 저장한다. 두 번째 요청은 로그에서 규칙 위반, 실패, 승격을 찾아 근거 기록과 함께 수정안을 낸다. 배치표는 승인한 뒤에만 고친다.
 
 </details>
 
@@ -391,11 +395,31 @@ Opus 5.6과 Sonnet 5.6은 2026-12-21에 나와 arena의 사용자 평가가 아�
 
 근거 강도는 **높음** = 사용자 평가와 독립 측정이 같은 방향, **중간** = 둘 중 하나만 있거나 서로 어긋남, **낮음** = 직접 근거가 없거나 제조사 발표뿐임이다. 사용자 평가는 [`references/user-voice.md`](references/user-voice.md), effort별 점수와 단가는 [`references/models.md`](references/models.md), 출처는 [`references/sources.md`](references/sources.md)에 있다.
 
-## orchestration과 함께 사용
+## 세션 환경
 
-`orchestration`은 작업 순서·의존성·상태를 관리하고, `model-routing`은 각 작업의 모델·effort를 고른다. 이 스킬은 orchestration을 설치하거나 모델 전환 기능을 구현하지 않는다.
+모델과 함께 **어디서 돌릴지**도 정한다. 특정 작업 관리 도구가 필요하지 않다.
+
+| 환경 | 맞는 작업 |
+| --- | --- |
+| 현재 세션 | 짧은 작업, 로그인·결제·삭제·배포처럼 사람 승인이 필요한 작업 |
+| 하위 에이전트 | T0·T1, 같은 계열의 T2 |
+| 다른 CLI 헤드리스 (`codex exec`, `claude -p`, `agy -p`) | 다른 계열 리뷰, 여유 있는 다른 구독으로 넘기는 단계 |
+| 격리 worktree | 동시에 파일을 고치는 작업, 저장소 단위 수정 |
+| 새 대화형 세션 | 사람이 지켜보며 이끄는 긴 작업 |
+| 제안만 | 배치표만 원하거나 지금 세션으로는 할 수 없는 작업 |
+
+쓸 수 없는 환경이면 다음으로 내려가고 그 사실을 적는다. 작업자나 터미널을 관리하는 도구를 이미 쓰고 있으면 순서와 상태는 그 도구가, 모델·effort·환경은 이 스킬이 맡는다. 실행 명령은 [`references/environments.md`](references/environments.md)에 있다.
 
 독립 검증은 별도 컨텍스트에서 구현과 다른 모델로 한다. 테스트·빌드 확인 같은 기계적 검증은 Luna `low` 또는 Haiku `low`로 충분하고, 판단이 필요한 리뷰는 구현과 다른 계열의 T1 판단 배치를 따른다.
+
+## 배치 로그와 화면
+
+로그를 허용하면 배치마다 모델, 환경, **고른 이유**, 그때의 사용량, 결과를 이 컴퓨터의 `~/.model-routing/log.jsonl`에 남긴다. 코드와 프롬프트는 남기지 않는다.
+
+- **Claude Code:** `/routing`을 입력하면 패널에 구독별 사용량·갱신일과 배치 기록이 나온다. 상태 표시줄에는 구독 상태가 한 줄로 나온다. 하위 에이전트와 다른 CLI가 실제로 실행한 모델도 기록해 계획과 대조한다.
+- **다른 하네스:** `python3 <스킬 폴더>/scripts/routing.py review --days 14`로 같은 내용을 본다. 실제 실행 대조는 없다.
+
+점검은 배치표의 1순위와 다른 배치, 소진된 구독이나 허용하지 않은 실행 같은 규칙 위반, 실패와 승격을 찾아 준다. 모인 기록으로 배치표를 고치는 방법은 [`references/logging.md`](references/logging.md)에 있다.
 
 ## 수정과 기여
 
@@ -403,6 +427,7 @@ Opus 5.6과 Sonnet 5.6은 2026-12-21에 나와 arena의 사용자 평가가 아�
 - 수치를 추가할 때는 `references/sources.md`에 출처와 확인일을 남기고, 본문 수치에 `[사용자]`·`[독립]`·`[제조사]`를 붙인다. Artificial Analysis 지수는 버전이 다른 점수끼리 비교하지 않는다.
 - 변경은 이슈나 PR로 제안한다.
 - 배포할 변경은 `.claude-plugin/plugin.json`의 `version`(semver)을 올린 뒤 push한다. 버전을 그대로 두면 Claude Code 플러그인 사용자는 이전 사본을 계속 쓴다.
+- `scripts/`를 고친 뒤에는 `python3 -m unittest discover -s tests`, `hooks/`를 고친 뒤에는 `claude plugin test .`를 실행한다. 배치표의 행 이름을 바꾸면 `scripts/routing.py`의 `TIERS`도 바꾼다.
 - 매니페스트를 고친 뒤에는 저장소 루트에서 `claude plugin validate . --strict --profile directory`를 실행한다.
 
 <details>
@@ -413,12 +438,20 @@ model-routing/
 ├── SKILL.md                     # 라우팅 순서, 제외 조건, 빠른 배치표 (스킬 본체)
 ├── references/
 │   ├── harnesses.md             # 하네스 감지, 하네스별 모델·배치 수준, 승인 상태
+│   ├── setup.md                 # 처음 설정: 구독 연결과 허용 범위
+│   ├── logging.md               # 배치 로그 형식과 돌아보기
+│   ├── environments.md          # 세션 환경 종류와 헤드리스 실행 명령
 │   ├── plans.md                 # 과금 방식, 모델별 소진 속도, 예산 상태와 조정
 │   ├── placement.md             # 등급표·배치표, 오픈 모델 대안, 단계 분해 예시
 │   ├── opus-5-6.md              # Opus 5.6의 성향, 작업 나누는 기준, 브리프 틀
 │   ├── models.md                # effort별 점수·비용·시간, 단가, 안전장치
 │   ├── user-voice.md            # 실사용 순위와 사용자 후기
 │   └── sources.md               # 출처와 확인일
+├── scripts/usage.py             # 구독별 남은 사용량·갱신 시각 읽기
+├── scripts/routing.py           # 설정, 사용량 캐시, 배치 로그와 점검
+├── hooks/                       # Claude Code 화면(mod): /routing 패널, 상태 표시줄, 실행 기록
+├── types/                       # mod 상태의 타입
+├── tests/                       # 스크립트와 mod 테스트
 ├── README.md                    # 소개·설치·사용법
 ├── PRIVACY.md                   # 개인정보 처리방침
 ├── LICENSE                      # MIT

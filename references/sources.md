@@ -30,6 +30,11 @@
 - [Codex 하위 에이전트](https://developers.openai.com/codex/subagents), [Codex 승인과 보안](https://developers.openai.com/codex/agent-approvals-security)
 - [OpenCode 에이전트](https://opencode.ai/docs/agents), [OpenCode Go](https://opencode.ai/docs/go/), [Copilot 모델](https://docs.github.com/en/copilot/reference/ai-models/supported-models), [Copilot 과금](https://docs.github.com/en/copilot/concepts/billing-and-usage/individuals/billing), [Cursor 하위 에이전트](https://cursor.com/docs/context/subagents), [Factory 모델](https://docs.factory.com/docs/models), [Amp 모델](https://ampcode.com/models)
 
+## 실행 환경·사용량 (2027-01-01 확인)
+
+- 직접 실행 [관찰]: Claude Code 2.1.358, Codex CLI 0.180.0, `agy`의 `--help`, 가장 싼 모델로 한 헤드리스 실행, 사용량 조회
+- [Claude Code 상태 표시줄의 rate_limits](https://code.claude.com/docs/en/statusline), [Codex app-server의 rateLimits](https://github.com/openai/codex/blob/main/codex-rs/app-server-protocol/src/protocol/v2/account.rs): Context7로 확인
+
 ## 확인하지 못한 것
 
 - **Reddit:** 사람 확인 화면에 막혀 읽지 못했다. 개발자가 아닌 사용자의 후기는 arena의 세션과 투표로만 반영했다.

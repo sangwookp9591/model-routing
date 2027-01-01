@@ -1,7 +1,7 @@
 {
   "name": "model-routing",
-  "version": "3.1.0",
-  "description": "Smart model routing for coding agents. Splits work into steps and picks the cheapest model and effort that can do each one, across Claude (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2 with approval), OpenAI (GPT-6.3 Astra, Sol 6.2, Terra 6.1, Luna 6) and Gemini (4 Neon, 4 Carbon, Helium). Ranks evidence by real user ratings, cost per task, then independent benchmarks.",
+  "version": "3.3.0",
+  "description": "Smart model routing for coding agents. Reads your subscriptions' remaining usage and reset times, splits work into steps, and picks the cheapest model, effort and session environment that can do each one, across Claude (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable 5.2 with approval), OpenAI (GPT-6.3 Astra, Sol 6.2, Terra 6.1, Luna 6) and Gemini (4 Neon, 4 Carbon, Helium). Ranks evidence by real user ratings, cost per task, then independent benchmarks.",
   "author": {
     "name": "sangwookp9591"
   },
@@ -10,12 +10,13 @@
   "repository": "https://github.com/sangwookp9591/model-routing",
   "keywords": [
     "model-routing",
-    "orchestration",
+    "usage-limits",
     "effort",
     "cost",
     "benchmarks"
   ],
   "documentationUrl": "https://github.com/sangwookp9591/model-routing#readme",
   "supportUrl": "https://github.com/sangwookp9591/model-routing/issues",
-  "privacyPolicyUrl": "https://github.com/sangwookp9591/model-routing/blob/main/PRIVACY.md"
+  "privacyPolicyUrl": "https://github.com/sangwookp9591/model-routing/blob/main/PRIVACY.md",
+  "types": "./types/index.d.ts"
 }
